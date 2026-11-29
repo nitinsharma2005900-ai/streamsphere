@@ -13,6 +13,7 @@ WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/apps/api/dist ./apps/api/dist
 COPY --from=build /app/apps/api/src/db/migrations ./apps/api/dist/db/migrations
+COPY --from=build /app/apps/api/src/db/curated_posters.json ./apps/api/dist/db/curated_posters.json
 COPY docs/openapi.yaml ./docs/openapi.yaml
 COPY services/media-processor/requirements.txt ./requirements.txt
 RUN python3 -m venv /opt/media-venv && /opt/media-venv/bin/pip install --no-cache-dir -r requirements.txt
