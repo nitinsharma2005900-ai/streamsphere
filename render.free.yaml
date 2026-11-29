@@ -1,0 +1,46 @@
+# Free assessment/demo backend. Database is the dedicated Neon project.
+# Local filesystem and Redis are ephemeral on Render Free.
+services:
+  - type: web
+    name: streamsphere-api
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./infra/docker/Dockerfile.hosted-demo
+    dockerContext: .
+    healthCheckPath: /ready
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        value: https://streamsphere-nitins-projects-5f4bc702.vercel.app,https://streamsphere-git-main-nitins-projects-5f4bc702.vercel.app,https://streamsphere-q5gowj9jp-nitins-projects-5f4bc702.vercel.app
+      - key: NODE_ENV
+        value: production
+      - key: PAYMENT_SANDBOX_MODE
+        value: "true"
+      - key: EMAIL_SANDBOX_MODE
+        value: "true"
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: PLAYBACK_SIGNING_SECRET
+        generateValue: true
+      - key: WEBHOOK_HMAC_SECRET
+        generateValue: true
+      - key: MEDIA_SERVICE_API_KEY
+        generateValue: true
+      - key: DEMO_VIEWER_PASSWORD
+        generateValue: true
+      - key: DEMO_BASIC_PASSWORD
+        generateValue: true
+      - key: DEMO_EXPIRED_PASSWORD
+        generateValue: true
+      - key: DEMO_EDITOR_PASSWORD
+        generateValue: true
+      - key: DEMO_MEDIA_OPS_PASSWORD
+        generateValue: true
+      - key: DEMO_SUPPORT_PASSWORD
+        generateValue: true
+      - key: DEMO_ADMIN_PASSWORD
+        generateValue: true
