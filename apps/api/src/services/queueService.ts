@@ -60,6 +60,22 @@ export async function executeMediaProcessingJob(payload: MediaJobPayload): Promi
       return;
     }
 
+    // Only the isolated automated test suite may use the deterministic mock.
+    // A hosted or local real processing failure must never be reported as ready.
+    if (env.NODE_ENV !== 'test') {
+      const message = result.error ?? 'Media processor unavailable';
+      await withTransaction(async (tx) => {
+        await tx.query(
+          `UPDATE processing_jobs SET status = 'failed', error_message = $2, updated_at = NOW() WHERE id = $1`,
+          [payload.jobId, message]
+        );
+        await tx.query("UPDATE media_assets SET status = 'failed' WHERE id = $1", [payload.assetId]);
+      });
+      // Throw only when BullMQ is active so its configured retry policy can run.
+      if (mediaQueue) throw new Error(message);
+      return;
+    }
+
     await query(
       `UPDATE processing_jobs
        SET status = 'completed',
