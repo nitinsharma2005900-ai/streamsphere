@@ -1,24 +1,30 @@
 'use client';
 
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import React, { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import React, { Suspense, useRef, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { ApiError, apiFetch } from '@/lib/api';
+import { ApiError, apiFetch, formatINR } from '@/lib/api';
 
 function CheckoutClient() {
   const searchParams = useSearchParams();
-  const initialPlan = (searchParams.get('plan') || 'standard') as 'basic' | 'standard' | 'ultra';
+  const requestedPlan = searchParams.get('plan');
+  const initialPlan = requestedPlan === 'basic' || requestedPlan === 'ultra' ? requestedPlan : 'standard';
   const [planCode, setPlanCode] = useState<'basic' | 'standard' | 'ultra'>(initialPlan);
-  const [cardLast4, setCardLast4] = useState('4242');
+  const attempt = useRef<string | null>(null);
+  const [receiptId, setReceiptId] = useState<string | null>(null);
   const [simulateFailure, setSimulateFailure] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const { user, refreshMe } = useAuth();
-  const router = useRouter();
+  const { user, loading, refreshMe } = useAuth();
+  const queryClient = useQueryClient();
+  const plans = useQuery({ queryKey: ['plans'], queryFn: () => apiFetch<{data: {code: 'basic'|'standard'|'ultra'; name: string; price_cents: number}[]}>('/subscriptions/plans', {auth: false}) });
+  const selected = plans.data?.data.find(p => p.code === planCode);
 
+  if (loading) return <p className="mx-auto max-w-xl px-4 py-12 text-stone-400">Verifying your session...</p>;
   if (!user) {
     return (
       <div className="mx-auto max-w-lg px-4 py-20 text-center">
@@ -35,23 +41,28 @@ function CheckoutClient() {
     setError('');
     setSubmitting(true);
     try {
-      await apiFetch('/subscriptions/checkout', {
+      if (!attempt.current) attempt.current = crypto.randomUUID();
+      const response = await apiFetch<{data: {receiptId: string; status: string}}>('/subscriptions/checkout', {
         method: 'POST',
         body: JSON.stringify({
           planCode,
-          cardLast4,
+          cardLast4: simulateFailure ? '0000' : '4242',
           simulateFailure,
-          idempotencyKey: `ui-${user.id}-${planCode}-${Date.now()}`,
+          idempotencyKey: `ui-${user.id}-${attempt.current}`,
         }),
       });
-      await refreshMe();
-      router.push('/billing');
+      setReceiptId(response.data.receiptId);
+      await queryClient.invalidateQueries({queryKey: ['billing']});
+      await refreshMe().catch(() => {});
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Checkout failed');
+      if (err instanceof ApiError && [400,402,409].includes(err.status)) attempt.current = null;
+      setError(err instanceof ApiError ? err.message : 'Checkout failed. Retry the same attempt safely.');
     } finally {
       setSubmitting(false);
     }
   };
+
+  if (receiptId) return <div className="mx-auto max-w-xl px-4 py-12"><div className="gradient-border-card rounded-3xl p-8"><ShieldCheck className="h-10 w-10 text-amber-400"/><h1 className="mt-4 text-3xl font-black">Test payment recorded</h1><p className="mt-2 text-sm text-stone-300">Your sandbox transaction is recorded. No real money was charged.</p><div className="mt-6 flex flex-wrap gap-3"><Link href={`/receipts/${receiptId}`} className="rounded-xl bg-rose-600 px-4 py-3 font-bold">View receipt</Link><Link href="/billing" className="rounded-xl border border-white/15 px-4 py-3 font-bold">Billing & subscription</Link><Link href="/viewer" className="rounded-xl border border-white/15 px-4 py-3 font-bold">My dashboard</Link></div></div></div>;
 
   return (
     <div className="mx-auto max-w-xl px-4 py-12">
@@ -79,48 +90,34 @@ function CheckoutClient() {
             <select
               id="plan-select"
               value={planCode}
-              onChange={(e) => setPlanCode(e.target.value as 'basic' | 'standard' | 'ultra')}
+              disabled={submitting}
+              onChange={(e) => { setPlanCode(e.target.value as 'basic' | 'standard' | 'ultra'); attempt.current = null; setError(''); }}
               className="w-full rounded-xl border border-white/10 bg-[#0d0d14] px-3.5 py-2.5 text-sm text-[#faf8f5]"
             >
-              <option value="basic">StreamSphere Basic (₹149/month)</option>
-              <option value="standard">StreamSphere Standard (₹299/month)</option>
-              <option value="ultra">StreamSphere Ultra 4K (₹499/month)</option>
+              {(plans.data?.data ?? []).map(p => <option key={p.code} value={p.code}>{p.name} ({formatINR(p.price_cents)}/month)</option>)}
             </select>
           </div>
 
-          <div>
-            <label htmlFor="card-last4" className="mb-1.5 block text-xs font-semibold uppercase text-stone-300">
-              Sandbox Card Last 4 Digits (use 0000 to test decline)
+          <fieldset className="space-y-3">
+            <legend className="mb-2 text-xs font-bold uppercase tracking-wide text-stone-300">Choose test payment result</legend>
+            <label className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-950/10 p-4">
+              <input type="radio" name="test-result" checked={!simulateFailure} disabled={submitting} onChange={() => { setSimulateFailure(false); attempt.current = null; setError(''); }} className="accent-amber-500" />
+              <span><strong className="block text-sm">Successful test payment</strong><span className="text-xs text-stone-400">Test card ending 4242 · activates membership</span></span>
             </label>
-            <input
-              id="card-last4"
-              type="text"
-              maxLength={4}
-              minLength={4}
-              required
-              value={cardLast4}
-              onChange={(e) => setCardLast4(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#0d0d14] px-3.5 py-2.5 text-sm text-[#faf8f5]"
-            />
-          </div>
-
-          <label className="flex items-center gap-2 text-xs text-stone-400">
-            <input
-              type="checkbox"
-              checked={simulateFailure}
-              onChange={(e) => setSimulateFailure(e.target.checked)}
-              className="accent-rose-600"
-            />
-            Simulate payment gateway decline (for QA testing)
-          </label>
-
+            <label className="flex items-center gap-3 rounded-xl border border-white/10 p-4">
+              <input type="radio" name="test-result" checked={simulateFailure} disabled={submitting} onChange={() => { setSimulateFailure(true); attempt.current = null; setError(''); }} className="accent-rose-500" />
+              <span><strong className="block text-sm">Simulate declined payment</strong><span className="text-xs text-stone-400">Test card ending 0000 · QA failure path only</span></span>
+            </label>
+          </fieldset>
+          {plans.isError && <p role="alert" className="text-sm text-rose-300">Plan prices unavailable. <button type="button" onClick={() => void plans.refetch()} className="underline">Retry</button></p>}
+          {selected && <div className="flex justify-between rounded-xl bg-white/5 p-4"><span>Sandbox total</span><strong>{formatINR(selected.price_cents)}</strong></div>}
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || !selected}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-600 to-purple-600 py-3 text-sm font-bold text-[#faf8f5] shadow-lg transition hover:brightness-110 disabled:opacity-50"
           >
             <ShieldCheck className="h-4 w-4" />
-            {submitting ? 'Processing...' : 'Confirm & Activate Plan'}
+            {submitting ? 'Processing...' : simulateFailure ? 'Run decline test' : 'Confirm test payment & activate'}
           </button>
         </form>
       </div>
