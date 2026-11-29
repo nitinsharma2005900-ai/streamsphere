@@ -36,7 +36,8 @@ export async function apiFetch<T>(
 ): Promise<T> {
   const headers = new Headers(options.headers);
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
-  if (!isFormData && !headers.has('Content-Type')) {
+  const requestBase = process.env.NEXT_PUBLIC_USE_API_PROXY === 'true' && typeof window !== 'undefined' && !isFormData ? '/api/v1' : API_BASE;
+  if (!isFormData && options.body != null && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -47,15 +48,17 @@ export async function apiFetch<T>(
     }
   }
 
-  let res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${requestBase}${path}`, { ...options, headers });
+  } catch {
+    throw new ApiError(0, 'NETWORK_ERROR', 'Cannot reach StreamSphere services. Please retry shortly.');
+  }
 
   if (res.status === 401 && options.auth !== false && typeof window !== 'undefined') {
     const refreshToken = localStorage.getItem('ss_refresh_token');
     if (refreshToken) {
-      const refRes = await fetch(`${API_BASE}/auth/refresh`, {
+      const refRes = await fetch(`${requestBase}/auth/refresh`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refreshToken }),
@@ -64,19 +67,19 @@ export async function apiFetch<T>(
         const refData = await refRes.json();
         setTokens(refData.data.accessToken, refData.data.refreshToken);
         headers.set('Authorization', `Bearer ${refData.data.accessToken}`);
-        res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+        res = await fetch(`${requestBase}${path}`, { ...options, headers });
       } else {
         clearTokens();
       }
     }
   }
 
-  const json = await res.json().catch(() => ({}));
-  if (!res.ok || json.success === false) {
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json || json.success === false) {
     throw new ApiError(
       res.status,
       json?.error?.code ?? 'REQUEST_FAILED',
-      json?.error?.message ?? `Request failed with status ${res.status}`
+      json?.error?.message ?? (json ? `Request failed with status ${res.status}` : 'The server did not return application data. Please retry shortly.')
     );
   }
 
