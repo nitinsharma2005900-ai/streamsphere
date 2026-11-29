@@ -22,7 +22,7 @@ export default function RegisterPage() {
     setSubmitting(true);
     try {
       await register(email, password, fullName);
-      router.push('/plans');
+      router.replace('/viewer');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Unable to create account');
     } finally {
