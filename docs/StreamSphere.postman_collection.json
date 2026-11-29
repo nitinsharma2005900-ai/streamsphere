@@ -1,0 +1,78 @@
+{
+  "info": {
+    "name": "StreamSphere OTT Platform API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
+    { "key": "accessToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth - Login",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/auth/login",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"viewer@streamsphere.local\",\"password\":\"StreamSphere#2026\"}"
+        }
+      }
+    },
+    {
+      "name": "Catalog - List Content",
+      "request": { "method": "GET", "url": "{{baseUrl}}/catalog/content?page=1&limit=12" }
+    },
+    {
+      "name": "Catalog - Recommendations",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/catalog/recommendations?limit=8",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+      }
+    },
+    {
+      "name": "Subscriptions - Plans",
+      "request": { "method": "GET", "url": "{{baseUrl}}/subscriptions/plans" }
+    },
+    {
+      "name": "Subscriptions - Checkout",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/subscriptions/checkout",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"planCode\":\"ultra\",\"cardLast4\":\"4242\",\"idempotencyKey\":\"postman-chk-1\"}"
+        }
+      }
+    },
+    {
+      "name": "Playback - Authorize",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/playback/authorize",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"contentId\":\"REPLACE_WITH_CONTENT_UUID\",\"deviceFingerprint\":\"postman-dev-1\"}"
+        }
+      }
+    },
+    {
+      "name": "Playlists - List",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/playlists",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+      }
+    }
+  ]
+}

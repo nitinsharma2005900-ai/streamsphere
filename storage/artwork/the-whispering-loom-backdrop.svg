@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="bbg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#09090D"/>
+      <stop offset="50%" stop-color="#451A03"/>
+      <stop offset="100%" stop-color="#110C09"/>
+    </linearGradient>
+    <radialGradient id="borb" cx="75%" cy="35%" r="50%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.6"/>
+      <stop offset="55%" stop-color="#E11D48" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#09090D" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bbg)"/>
+  <rect width="1280" height="720" fill="url(#borb)"/>
+  <circle cx="960" cy="260" r="210" fill="none" stroke="#E11D48" stroke-opacity="0.22" stroke-width="2"/>
+  <circle cx="960" cy="260" r="145" fill="none" stroke="#F59E0B" stroke-opacity="0.4" stroke-width="1.5"/>
+  <text x="84" y="610" font-family="system-ui, -apple-system, sans-serif" font-size="54" font-weight="800" fill="#FAF8F5" fill-opacity="0.16">THE WHISPERING LOOM</text>
+</svg>

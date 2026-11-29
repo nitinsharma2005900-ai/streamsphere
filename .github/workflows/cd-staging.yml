@@ -1,0 +1,20 @@
+name: StreamSphere Staging CD
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy-staging:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate deployment manifests
+        run: |
+          test -f docker-compose.yml
+          test -f infra/nginx/nginx.conf
+          test -f .env.example
+      - name: Staging deployment hook
+        run: |
+          echo "Ready for Railway / Docker Compose staging rollout."

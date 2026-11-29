@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D0D14"/>
+      <stop offset="55%" stop-color="#2E1065"/>
+      <stop offset="100%" stop-color="#09090D"/>
+    </linearGradient>
+    <radialGradient id="orb" cx="70%" cy="28%" r="55%">
+      <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.55"/>
+      <stop offset="60%" stop-color="#FB7185" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#09090D" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="900" fill="url(#bg)"/>
+  <rect width="600" height="900" fill="url(#orb)"/>
+  <circle cx="430" cy="240" r="140" fill="none" stroke="#FB7185" stroke-opacity="0.28" stroke-width="2"/>
+  <circle cx="430" cy="240" r="95" fill="none" stroke="#7C3AED" stroke-opacity="0.45" stroke-width="1.5"/>
+  <path d="M0 640 Q 300 540 600 660 L 600 900 L 0 900 Z" fill="#09090D" fill-opacity="0.88"/>
+  <rect x="44" y="48" width="118" height="32" rx="6" fill="#7C3AED" fill-opacity="0.92"/>
+  <text x="103" y="69" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#FAF8F5" text-anchor="middle">SERIES</text>
+  <text x="44" y="720" font-family="system-ui, -apple-system, sans-serif" font-size="42" font-weight="800" fill="#FAF8F5">Crimson</text>
+  <text x="44" y="772" font-family="system-ui, -apple-system, sans-serif" font-size="42" font-weight="800" fill="#FB7185">Velvet</text>
+  <text x="44" y="830" font-family="system-ui, -apple-system, sans-serif" font-size="18" font-weight="600" letter-spacing="2" fill="#D6D3CD">2025  •  TV-MA  •  STREAMSPHERE</text>
+</svg>

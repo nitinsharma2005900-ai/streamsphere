@@ -1,0 +1,51 @@
+name: StreamSphere CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm install --workspace=apps/api
+      - run: npm --workspace=apps/api run lint
+      - run: npm --workspace=apps/api test
+
+  python-media-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pip install -r services/media-processor/requirements.txt
+      - run: pytest -c services/media-processor/pytest.ini services/media-processor/tests -v
+
+  web-build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm install --workspace=apps/web
+      - run: npm --workspace=apps/web run lint
+      - run: npm --workspace=apps/web test
+      - run: npm --workspace=apps/web run build
+
+  docker-build-check:
+    runs-on: ubuntu-latest
+    needs: [api-tests, python-media-tests, web-build-and-test]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build

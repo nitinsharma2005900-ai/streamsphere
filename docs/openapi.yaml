@@ -1,0 +1,153 @@
+openapi: 3.0.3
+info:
+  title: StreamSphere OTT Streaming & Subscription API
+  version: 1.0.0
+  description: REST API for catalog discovery, media upload/transcoding, playback authorization, watch progress, playlists, and subscriptions.
+servers:
+  - url: http://localhost:4000/api/v1
+    description: Local Development API
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+paths:
+  /auth/register:
+    post:
+      summary: Register a new viewer account
+      responses:
+        "201": { description: Account created }
+        "409": { description: Email already exists }
+  /auth/login:
+    post:
+      summary: Authenticate and receive access + refresh JWTs
+      responses:
+        "200": { description: Authenticated }
+        "401": { description: Invalid credentials }
+  /auth/refresh:
+    post:
+      summary: Rotate refresh token and issue a new access token
+      responses:
+        "200": { description: Token refreshed }
+  /catalog/categories:
+    get:
+      summary: List all 10 genre categories
+      responses:
+        "200": { description: Categories list }
+  /catalog/content:
+    get:
+      summary: List published movies and series with pagination, search, and filters
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 24 }
+        - in: query
+          name: type
+          schema: { type: string, enum: [movie, series] }
+        - in: query
+          name: category
+          schema: { type: string }
+        - in: query
+          name: q
+          schema: { type: string }
+      responses:
+        "200": { description: Paginated catalog response }
+  /catalog/content/{idOrSlug}:
+    get:
+      summary: Get full title metadata, categories, and renditions
+      parameters:
+        - in: path
+          name: idOrSlug
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Title details }
+        "404": { description: Not found }
+  /catalog/recommendations:
+    get:
+      summary: Get personalized recommendations (FastAPI ranking with cold-start fallback)
+      responses:
+        "200": { description: Ranked recommendations }
+  /playback/authorize:
+    post:
+      summary: Authorize playback, enforce subscription/device limits, and return signed stream URL
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Playback session authorized }
+        "403": { description: Subscription expired or plan upgrade required }
+        "409": { description: Concurrent device limit reached }
+  /playback/heartbeat:
+    post:
+      summary: Refresh active playback session and re-verify entitlement
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Session refreshed }
+        "403": { description: Subscription expired or session invalid }
+  /playback/progress:
+    post:
+      summary: Synchronize watch progress position
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Progress saved }
+  /playback/continue-watching:
+    get:
+      summary: Get in-progress titles for authenticated user
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Continue watching list }
+  /playback/history:
+    get:
+      summary: Get watch history for authenticated user
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Watch history }
+  /playlists:
+    get:
+      summary: List user playlists
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Playlists list }
+    post:
+      summary: Create a playlist
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201": { description: Playlist created }
+  /subscriptions/plans:
+    get:
+      summary: List available subscription plans
+      responses:
+        "200": { description: Plans list }
+  /subscriptions/checkout:
+    post:
+      summary: Activate subscription via sandbox payment with idempotency key
+      security: [{ bearerAuth: [] }]
+      responses:
+        "201": { description: Subscription activated }
+  /subscriptions/cancel:
+    post:
+      summary: Cancel active subscription
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Subscription canceled }
+  /admin/media/upload:
+    post:
+      summary: Upload media file and enqueue transcode job
+      security: [{ bearerAuth: [] }]
+      responses:
+        "202": { description: Upload accepted and job queued }
+  /admin/jobs:
+    get:
+      summary: List media processing jobs
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Processing jobs list }
+  /admin/analytics:
+    get:
+      summary: Get database-driven analytics telemetry
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Analytics payload }
