@@ -13,7 +13,7 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: CORS_ORIGIN
-        value: https://streamsphere-nitins-projects-5f4bc702.vercel.app,https://streamsphere-git-main-nitins-projects-5f4bc702.vercel.app,https://streamsphere-q5gowj9jp-nitins-projects-5f4bc702.vercel.app
+        value: https://streamsphere-nitins-projects-5f4bc702.vercel.app,https://streamsphere-git-main-nitins-projects-5f4bc702.vercel.app,https://streamsphere-q5gowj9jp-nitins-projects-5f4bc702.vercel.app,https://streamsphere-beryl.vercel.app
       - key: NODE_ENV
         value: production
       - key: PAYMENT_SANDBOX_MODE
