@@ -1,7 +1,8 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { apiFetch, clearTokens, getAccessToken, setTokens } from '@/lib/api';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { ApiError, apiFetch, clearTokens, getAccessToken, setTokens } from '@/lib/api';
 
 export type UserRole = 'viewer' | 'content_editor' | 'media_ops' | 'subscription_support' | 'admin';
 
@@ -27,6 +28,7 @@ interface AuthContextValue {
   user: AuthUser | null;
   subscription: UserSubscription | null;
   loading: boolean;
+  sessionError: string | null;
   login: (email: string, password: string) => Promise<AuthUser>;
   register: (email: string, password: string, fullName: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
@@ -39,30 +41,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [subscription, setSubscription] = useState<UserSubscription | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionError, setSessionError] = useState<string | null>(null);
+  const sequence = useRef(0);
+  const queryClient = useQueryClient();
 
   const refreshMe = useCallback(async () => {
+    const request = ++sequence.current;
     const token = getAccessToken();
     if (!token) {
       setUser(null);
       setSubscription(null);
+      setSessionError(null);
       setLoading(false);
       return;
     }
+    setSessionError(null);
     try {
       const res = await apiFetch<{ data: { user: AuthUser; subscription: UserSubscription | null } }>('/auth/me');
+      if (request !== sequence.current) return;
       setUser(res.data.user);
       setSubscription(res.data.subscription);
-    } catch {
-      clearTokens();
-      setUser(null);
-      setSubscription(null);
+    } catch (error) {
+      if (request !== sequence.current) return;
+      if (error instanceof ApiError && [401, 403].includes(error.status)) {
+        clearTokens();
+        setUser(null);
+        setSubscription(null);
+      }
+      setSessionError(error instanceof Error ? error.message : 'Unable to verify your session');
+      throw error;
     } finally {
-      setLoading(false);
+      if (request === sequence.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    refreshMe();
+    void refreshMe().catch(() => {});
   }, [refreshMe]);
 
   const login = async (email: string, password: string): Promise<AuthUser> => {
@@ -73,8 +87,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       auth: false,
       body: JSON.stringify({ email, password }),
     });
+    ++sequence.current;
+    queryClient.clear();
     setTokens(res.data.accessToken, res.data.refreshToken);
-    setUser(res.data.user);
     await refreshMe();
     return res.data.user;
   };
@@ -87,8 +102,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       auth: false,
       body: JSON.stringify({ email, password, fullName }),
     });
+    ++sequence.current;
+    queryClient.clear();
     setTokens(res.data.accessToken, res.data.refreshToken);
-    setUser(res.data.user);
     await refreshMe();
     return res.data.user;
   };
@@ -103,14 +119,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore logout network failure
     } finally {
+      ++sequence.current;
       clearTokens();
+      queryClient.clear();
       setUser(null);
       setSubscription(null);
+      setSessionError(null);
+      setLoading(false);
     }
   };
 
   return (
-    <AuthContext.Provider value={{ user, subscription, loading, login, register, logout, refreshMe }}>
+    <AuthContext.Provider value={{ user, subscription, loading, sessionError, login, register, logout, refreshMe }}>
       {children}
     </AuthContext.Provider>
   );
