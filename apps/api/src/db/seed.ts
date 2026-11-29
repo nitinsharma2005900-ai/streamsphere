@@ -665,7 +665,61 @@ function resolveBackdropUrl(slug: string): string {
   return `${env.CDN_BASE_URL}/artwork/${slug}-backdrop.svg`;
 }
 
+// Existing local demo databases may predate the five-role workspaces.
+const DEMO_ACCOUNTS = [
+  { email: 'viewer@streamsphere.local', name: 'Aarav Sharma', role: 'viewer', envKey: 'DEMO_VIEWER_PASSWORD' },
+  { email: 'basic@streamsphere.local', name: 'Diya Nair', role: 'viewer', envKey: 'DEMO_BASIC_PASSWORD' },
+  { email: 'expired@streamsphere.local', name: 'Rohan Kulkarni', role: 'viewer', envKey: 'DEMO_EXPIRED_PASSWORD' },
+  { email: 'editor@streamsphere.local', name: 'Meera Iyer', role: 'content_editor', envKey: 'DEMO_EDITOR_PASSWORD' },
+  { email: 'mediaops@streamsphere.local', name: 'Vikram Menon', role: 'media_ops', envKey: 'DEMO_MEDIA_OPS_PASSWORD' },
+  { email: 'support@streamsphere.local', name: 'Ananya Verma', role: 'subscription_support', envKey: 'DEMO_SUPPORT_PASSWORD' },
+  { email: 'admin@streamsphere.local', name: 'Kabir Malhotra', role: 'admin', envKey: 'DEMO_ADMIN_PASSWORD' },
+] as const;
+
+function demoPassword(email: string): string {
+  if (env.NODE_ENV !== 'production' && env.NODE_ENV !== 'staging') return 'StreamSphere#2026';
+  const account = DEMO_ACCOUNTS.find((item) => item.email === email);
+  const value = account && process.env[account.envKey];
+  if (!value || value.length < 16 || value === 'StreamSphere#2026') {
+    throw new Error('Configure a unique demo password (at least 16 characters) for ' + (account?.envKey ?? 'the demo account'));
+  }
+  return value;
+}
+
+function validateDemoPasswords(): void {
+  if (env.NODE_ENV !== 'production' && env.NODE_ENV !== 'staging') return;
+  const passwords = DEMO_ACCOUNTS.map((account) => demoPassword(account.email));
+  if (new Set(passwords).size !== passwords.length) {
+    throw new Error('Hosted demo accounts must use distinct passwords.');
+  }
+}
+
+async function ensureMissingDemoAccounts(): Promise<void> {
+  for (const account of DEMO_ACCOUNTS) {
+    const existing = await query<{ role: string; password_hash: string }>(
+      'SELECT role, password_hash FROM users WHERE email = $1', [account.email]
+    );
+    if (existing.rows[0]) {
+      if (existing.rows[0].role !== account.role) {
+        throw new Error('Demo account role mismatch: ' + account.email);
+      }
+      if ((env.NODE_ENV === 'production' || env.NODE_ENV === 'staging') &&
+          await bcrypt.compare('StreamSphere#2026', existing.rows[0].password_hash)) {
+        throw new Error('Rotate the existing local demo credential before hosting: ' + account.email);
+      }
+      continue;
+    }
+    const hash = await bcrypt.hash(demoPassword(account.email), 10);
+    await query(
+      `INSERT INTO users (id, email, password_hash, full_name, role, is_active)
+       VALUES ($1, $2, $3, $4, $5, TRUE) ON CONFLICT (email) DO NOTHING`,
+      [uuidv4(), account.email, hash, account.name, account.role]
+    );
+  }
+}
+
 export async function runSeed(): Promise<void> {
+  validateDemoPasswords();
   await runMigrations();
 
   const existingDhurandhar = await query<{ id: string; poster_url: string }>(
@@ -701,6 +755,7 @@ export async function runSeed(): Promise<void> {
       false
     );
     ensureSampleVideoFile(env.MEDIA_STORAGE_DIR);
+    await ensureMissingDemoAccounts();
     await ensureRoleModuleSeeds();
     return;
   }
@@ -727,7 +782,7 @@ export async function runSeed(): Promise<void> {
   );
   ensureSampleVideoFile(env.MEDIA_STORAGE_DIR);
 
-  const passwordHash = await bcrypt.hash('StreamSphere#2026', 10);
+  if (hasUsers) await ensureMissingDemoAccounts();
 
   await withTransaction(async (tx) => {
     let viewerId: string;
@@ -748,7 +803,7 @@ export async function runSeed(): Promise<void> {
         await tx.query(
           `INSERT INTO users (id, email, password_hash, full_name, role, is_active)
            VALUES ($1, $2, $3, $4, $5, TRUE)`,
-          [u.id, u.email, passwordHash, u.name, u.role]
+          [u.id, u.email, await bcrypt.hash(demoPassword(u.email), 10), u.name, u.role]
         );
       }
       viewerId = users[0].id;
