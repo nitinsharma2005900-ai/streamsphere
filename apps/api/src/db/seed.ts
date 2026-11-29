@@ -701,30 +701,7 @@ export async function runSeed(): Promise<void> {
       false
     );
     ensureSampleVideoFile(env.MEDIA_STORAGE_DIR);
-
-    // Ensure support_tickets and platform_settings are seeded
-    const ticketCount = await query<{ count: string }>('SELECT COUNT(*)::text AS count FROM support_tickets');
-    if (Number(ticketCount.rows[0]?.count ?? 0) === 0) {
-      await query(
-        `INSERT INTO support_tickets (id, customer_email, subject, category, priority, status, description)
-         VALUES
-           ($1, 'expired@streamsphere.local', 'Unable to stream after plan expiry', 'billing', 'high', 'open', 'Customer attempted to play Dhurandhar after Standard plan expired and needs renewal assistance.'),
-           ($2, 'basic@streamsphere.local', 'Concurrent device limit reached on Smart TV', 'device_limit', 'medium', 'in_progress', 'Basic plan user wants to revoke an old browser session to stream on living room TV.'),
-           ($3, 'viewer@streamsphere.local', 'Duplicate checkout charge inquiry', 'refund', 'low', 'resolved', 'Verified idempotency key prevented duplicate charge; customer confirmed receipt.')`,
-        [uuidv4(), uuidv4(), uuidv4()]
-      );
-    }
-    const settingsCount = await query<{ count: string }>('SELECT COUNT(*)::text AS count FROM platform_settings');
-    if (Number(settingsCount.rows[0]?.count ?? 0) === 0) {
-      await query(
-        `INSERT INTO platform_settings (key, value, description)
-         VALUES
-           ('maintenance_mode', 'false', 'Enable read-only maintenance banner across viewer routes'),
-           ('playback_token_ttl_seconds', '300', 'Signed playback JWT expiration window in seconds'),
-           ('max_upload_size_mb', '100', 'Maximum media upload size permitted in Media Ops'),
-           ('default_currency', 'INR', 'Platform billing and analytics display currency')`
-      );
-    }
+    await ensureRoleModuleSeeds();
     return;
   }
 
@@ -1031,7 +1008,33 @@ export async function runSeed(): Promise<void> {
     );
   });
 
+  await ensureRoleModuleSeeds();
   console.log(`Seeded StreamSphere with ${ALL_CONTENT.length} real titles (62 movies + 22 web series) and INR pricing.`);
+}
+
+async function ensureRoleModuleSeeds() {
+  const ticketCount = await query<{ count: string }>('SELECT COUNT(*)::text AS count FROM support_tickets');
+  if (Number(ticketCount.rows[0]?.count ?? 0) === 0) {
+    await query(
+      `INSERT INTO support_tickets (id, customer_email, subject, category, priority, status, description)
+       VALUES
+         ($1, 'expired@streamsphere.local', 'Unable to stream after plan expiry', 'billing', 'high', 'open', 'Customer attempted to play Dhurandhar after Standard plan expired and needs renewal assistance.'),
+         ($2, 'basic@streamsphere.local', 'Concurrent device limit reached on Smart TV', 'device_limit', 'medium', 'in_progress', 'Basic plan user wants to revoke an old browser session to stream on living room TV.'),
+         ($3, 'viewer@streamsphere.local', 'Duplicate checkout charge inquiry', 'refund', 'low', 'resolved', 'Verified idempotency key prevented duplicate charge; customer confirmed receipt.')`,
+      [uuidv4(), uuidv4(), uuidv4()]
+    );
+  }
+  const settingsCount = await query<{ count: string }>('SELECT COUNT(*)::text AS count FROM platform_settings');
+  if (Number(settingsCount.rows[0]?.count ?? 0) === 0) {
+    await query(
+      `INSERT INTO platform_settings (key, value, description)
+       VALUES
+         ('maintenance_mode', 'false', 'Enable read-only maintenance banner across viewer routes'),
+         ('playback_token_ttl_seconds', '300', 'Signed playback JWT expiration window in seconds'),
+         ('max_upload_size_mb', '100', 'Maximum media upload size permitted in Media Ops'),
+         ('default_currency', 'INR', 'Platform billing and analytics display currency')`
+    );
+  }
 }
 
 if (require.main === module) {
