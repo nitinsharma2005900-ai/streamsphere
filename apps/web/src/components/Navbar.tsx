@@ -47,6 +47,8 @@ export function Navbar() {
       ? { href: '/media-ops', label: 'Media Ops' }
       : user?.role === 'subscription_support'
       ? { href: '/support', label: 'Support Desk' }
+      : user?.role === 'viewer'
+      ? { href: '/viewer', label: 'My Dashboard' }
       : null;
 
   const handleSearch = (e: React.FormEvent) => {
