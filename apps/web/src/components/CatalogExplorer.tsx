@@ -53,7 +53,7 @@ export function CatalogExplorer({
   if (selectedLanguage) params.set('language', selectedLanguage);
   if (search.trim()) params.set('q', search.trim());
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ['catalog', fixedType ?? 'all', selectedCategory, selectedIndustry, selectedLanguage, search, sort, page],
     queryFn: () =>
       apiFetch<{
@@ -177,6 +177,14 @@ export function CatalogExplorer({
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="aspect-[2/3] animate-pulse rounded-2xl bg-[#14141f]" />
           ))}
+        </div>
+      ) : isError ? (
+        <div role="alert" className="rounded-3xl border border-rose-500/30 bg-[#14141f] p-12 text-center">
+          <p className="text-lg font-bold text-[#faf8f5]">Unable to connect to the catalog</p>
+          <p className="mt-1 text-sm text-stone-400">The service may be starting. Your filters and saved data are unchanged.</p>
+          <button type="button" disabled={isFetching} onClick={() => void refetch()} className="mt-5 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+            {isFetching ? 'Reconnecting...' : 'Retry connection'}
+          </button>
         </div>
       ) : (data?.data?.length ?? 0) === 0 ? (
         <div className="rounded-3xl border border-white/10 bg-[#14141f] p-12 text-center">
