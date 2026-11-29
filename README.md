@@ -56,6 +56,10 @@ Copy `.env.example` to `.env` (never commit `.env` or real secrets). Required va
 - **Frontend Typecheck, Palette Guard & Build**: `npm --workspace=apps/web run lint && npm --workspace=apps/web test && npm --workspace=apps/web run build`
 - **Playwright E2E Suite**: `npx playwright test tests/e2e/streamsphere.spec.ts`
 
+## Hosted Demo Account Security
+
+For staging/production configure seven distinct random passwords of at least 16 characters privately on the backend host: `DEMO_VIEWER_PASSWORD`, `DEMO_BASIC_PASSWORD`, `DEMO_EXPIRED_PASSWORD`, `DEMO_EDITOR_PASSWORD`, `DEMO_MEDIA_OPS_PASSWORD`, `DEMO_SUPPORT_PASSWORD`, and `DEMO_ADMIN_PASSWORD`. Never publish these values. Local demo passwords are not accepted by hosted seeding; rotate any legacy local demo credentials before importing the database. Existing local catalogs now backfill missing demo role accounts without replacing their existing passwords or promoting existing users.
+
 ## Production & Vercel Deployment
 - **Frontend (`apps/web`) on Vercel**:
   - **Root Directory**: `apps/web`
