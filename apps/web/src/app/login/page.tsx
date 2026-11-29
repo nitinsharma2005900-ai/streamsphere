@@ -3,7 +3,7 @@
 import { Lock, Mail, Film, Clapperboard, Cpu, LifeBuoy, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
 
@@ -15,8 +15,10 @@ const WORKSPACES = [
   { title: 'Administrator', icon: ShieldCheck, email: 'admin@streamsphere.local', detail: 'User management, permissions, content, analytics, audit logs and system settings.' },
 ] as const;
 
+const ROLE_HOME: Record<string, string> = { admin: '/admin', content_editor: '/editor', media_ops: '/media-ops', subscription_support: '/support', viewer: '/viewer' };
+
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, user: signedInUser, loading } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [workspace, setWorkspace] = useState('Viewer');
@@ -24,20 +26,17 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (!loading && signedInUser && !submitting) router.replace(ROLE_HOME[signedInUser.role] ?? '/viewer');
+  }, [loading, signedInUser, submitting, router]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setSubmitting(true);
     try {
       const user = await login(email, password);
-      const roleHome: Record<string, string> = {
-        admin: '/admin',
-        content_editor: '/editor',
-        media_ops: '/media-ops',
-        subscription_support: '/support',
-        viewer: '/browse',
-      };
-      router.push(roleHome[user.role] ?? '/browse');
+      router.replace(ROLE_HOME[user.role] ?? '/viewer');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Unable to sign in');
     } finally {
