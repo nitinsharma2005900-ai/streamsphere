@@ -9,8 +9,8 @@ import { ensureArtworkAssets } from '../utils/artwork';
 
 const OFFICIAL_POSTERS: Record<string, string | null> = (() => {
   try {
-    const distPath = path.resolve(__dirname, 'official_posters.json');
-    const srcPath = path.resolve(__dirname, '../../src/db/official_posters.json');
+    const distPath = path.resolve(__dirname, 'curated_posters.json');
+    const srcPath = path.resolve(__dirname, '../../src/db/curated_posters.json');
     const p = fs.existsSync(distPath) ? distPath : srcPath;
     if (fs.existsSync(p)) {
       return JSON.parse(fs.readFileSync(p, 'utf-8')) as Record<string, string | null>;
@@ -650,6 +650,9 @@ export function ensureSampleVideoFile(storageDir: string): string {
 }
 
 function resolvePosterUrl(slug: string): string {
+  const title = ALL_CONTENT.find((item) => slugify(item.title) === slug)?.title;
+  const remote = title ? OFFICIAL_POSTERS[title] : undefined;
+  if (remote && /^https:\/\/(upload\.wikimedia\.org|static\.tvmaze\.com|image\.tmdb\.org)\//.test(remote)) return remote;
   const jpgPath = path.join(env.MEDIA_STORAGE_DIR, 'artwork', `${slug}-poster.jpg`);
   if (fs.existsSync(jpgPath)) {
     return `${env.CDN_BASE_URL}/artwork/${slug}-poster.jpg`;
@@ -658,6 +661,8 @@ function resolvePosterUrl(slug: string): string {
 }
 
 function resolveBackdropUrl(slug: string): string {
+  const poster = resolvePosterUrl(slug);
+  if (!poster.startsWith(env.CDN_BASE_URL)) return poster;
   const jpgPath = path.join(env.MEDIA_STORAGE_DIR, 'artwork', `${slug}-poster.jpg`);
   if (fs.existsSync(jpgPath)) {
     return `${env.CDN_BASE_URL}/artwork/${slug}-poster.jpg`;
@@ -726,17 +731,16 @@ export async function runSeed(): Promise<void> {
     `SELECT id, poster_url FROM content WHERE slug = 'dhurandhar' LIMIT 1`
   );
   if (existingDhurandhar.rows[0]) {
-    // Sync local official JPG poster URLs
-    if (!existingDhurandhar.rows[0].poster_url.endsWith('.jpg')) {
-      for (const c of ALL_CONTENT) {
-        const s = slugify(c.title);
-        const posterUrl = resolvePosterUrl(s);
-        const backdropUrl = resolveBackdropUrl(s);
-        await query(
-          `UPDATE content SET poster_url = $2, backdrop_url = $3 WHERE slug = $1`,
-          [s, posterUrl, backdropUrl]
-        );
-      }
+    // Refresh seeded fallback artwork without replacing editor-uploaded posters.
+    for (const item of ALL_CONTENT) {
+      const slug = slugify(item.title);
+      const poster = resolvePosterUrl(slug);
+      const backdrop = resolveBackdropUrl(slug);
+      await query(
+        `UPDATE content SET poster_url = $2, backdrop_url = CASE WHEN backdrop_url LIKE '%/cdn/artwork/%' OR backdrop_url IS NULL THEN $3 ELSE backdrop_url END
+          WHERE slug = $1 AND poster_url LIKE '%/cdn/artwork/%'`,
+        [slug, poster, backdrop]
+      );
     }
     ensureArtworkAssets(
       env.MEDIA_STORAGE_DIR,
