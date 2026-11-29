@@ -19,7 +19,7 @@ interface Plan {
 
 export default function PlansPage() {
   const { subscription } = useAuth();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['plans'],
     queryFn: () => apiFetch<{ data: Plan[] }>('/subscriptions/plans', { auth: false }),
   });
@@ -36,7 +36,8 @@ export default function PlansPage() {
         </p>
       </div>
 
-      {isLoading ? (
+      <p className="text-center text-sm text-amber-300">Assessment sandbox · No real payments are charged. <Link href="/billing" className="underline">Payment history & receipts</Link></p>
+      {isError ? <p role="alert" className="text-center text-rose-300">Plans unavailable. <button onClick={() => void refetch()} className="underline">Retry</button></p> : isLoading ? (
         <p className="text-center text-stone-400">Loading membership plans...</p>
       ) : (
         <div className="grid gap-6 md:grid-cols-3">
