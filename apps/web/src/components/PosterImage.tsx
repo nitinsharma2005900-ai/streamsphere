@@ -17,6 +17,8 @@ export function PosterImage({ src, fallbackSrc, alt, className, ...rest }: Poste
 
   return (
     <img
+      loading="lazy"
+      decoding="async"
       {...rest}
       src={imgSrc}
       alt={alt}
