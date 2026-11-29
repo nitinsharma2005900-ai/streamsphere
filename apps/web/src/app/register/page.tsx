@@ -34,7 +34,13 @@ export default function RegisterPage() {
     <div className="mx-auto flex min-h-[75vh] max-w-md items-center px-4 py-12">
       <div className="gradient-border-card w-full rounded-3xl p-8">
         <h1 className="text-2xl font-black text-[#faf8f5]">Create Your Account</h1>
-        <p className="mt-1 text-sm text-stone-400">Join StreamSphere and unlock 50+ cinema titles.</p>
+        <p className="mt-1 text-sm text-stone-400">Create a Viewer account and discover the StreamSphere movie and series catalog.</p>
+
+        <div className="mt-5 rounded-2xl border border-amber-500/25 bg-amber-950/10 p-4 text-xs leading-relaxed text-stone-300">
+          <p className="font-bold text-amber-300">Account type: Viewer</p>
+          <p className="mt-1">Browse movies, watch subscribed content, create playlists and manage your profile.</p>
+          <p className="mt-2">Content Editor, Media Operations Engineer, Subscription Support and Administrator are assigned staff roles. Already assigned a staff account? <Link href="/login" className="font-semibold text-amber-400 hover:underline">Choose your workspace and sign in.</Link></p>
+        </div>
 
         {error && (
           <div className="mt-4 rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-sm text-rose-200">
